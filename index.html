@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Australia Fuel Stocks MSO Dashboard</title>
     <link rel="icon" href="assets/aus-gas-pump.ico" sizes="any" />
-    <link rel="stylesheet" href="styles.css?v=20261212-chart-side-padding" />
+    <link rel="stylesheet" href="styles.css?v=20261212-status-divider" />
   </head>
   <body>
     <main class="shell">
@@ -19,11 +19,12 @@
             </span>
           </h1>
           <p class="lede">Track weekly stock volumes against minimum stockholding obligation levels.</p>
-        </div>
-        <div class="status-card">
-          <span class="status-label">Latest stock week</span>
-          <strong id="latest-week">Loading...</strong>
-          <span id="latest-published">Published date unavailable</span>
+          <div class="status-meta" aria-label="Latest data publication">
+            <span class="status-label">Latest stock week</span>
+            <strong id="latest-week">Loading...</strong>
+            <span class="status-separator" aria-hidden="true">·</span>
+            <span id="latest-published">Published date unavailable</span>
+          </div>
         </div>
       </header>
 

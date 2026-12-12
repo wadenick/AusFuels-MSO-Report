@@ -37,10 +37,6 @@ body {
 }
 
 .masthead {
-  display: grid;
-  grid-template-columns: 1fr minmax(220px, 290px);
-  gap: 24px;
-  align-items: end;
   margin-bottom: 22px;
 }
 
@@ -98,7 +94,6 @@ h2 {
   line-height: 1.5;
 }
 
-.status-card,
 .chart-panel,
 .table-panel,
 .kpi-card {
@@ -107,15 +102,7 @@ h2 {
   box-shadow: var(--shadow);
 }
 
-.status-card {
-  display: grid;
-  gap: 5px;
-  border-radius: 8px;
-  padding: 18px;
-}
-
 .status-label,
-.status-card span:last-child,
 .panel-heading p,
 .kpi-label,
 .kpi-note {
@@ -123,8 +110,25 @@ h2 {
   font-size: 0.83rem;
 }
 
-.status-card strong {
-  font-size: 1.45rem;
+.status-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: baseline;
+  margin-top: 11px;
+  padding-bottom: 13px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.83rem;
+}
+
+.status-meta strong {
+  color: var(--ink);
+  font-size: 0.9rem;
+}
+
+.status-separator {
+  color: var(--muted);
 }
 
 .toolbar {
@@ -520,7 +524,6 @@ td:nth-child(6).negative {
 }
 
 @media (max-width: 820px) {
-  .masthead,
   .kpi-grid {
     grid-template-columns: 1fr;
   }
