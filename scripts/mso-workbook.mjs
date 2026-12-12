@@ -99,3 +99,28 @@ export function mergeMsoRecords(existingRecords, workbookRecords, fromDate) {
 
   return [...merged.values()].sort((a, b) => a.stockDate.localeCompare(b.stockDate));
 }
+
+export function mergeFreshestMsoSources(existingRecords, workbookRecords = [], powerBiRecord = null) {
+  const localLatest = existingRecords.at(-1)?.stockDate ?? "0000-00-00";
+  const workbookLatest = workbookRecords.at(-1)?.stockDate ?? null;
+  const powerBiLatest = powerBiRecord?.stockDate ?? null;
+  let records = workbookRecords.length
+    ? mergeMsoRecords(existingRecords, workbookRecords, localLatest)
+    : [...existingRecords];
+
+  if (powerBiRecord && (!workbookLatest || powerBiRecord.stockDate > workbookLatest)) {
+    records = mergeMsoRecords(records, [powerBiRecord], powerBiRecord.stockDate);
+  }
+
+  return {
+    records,
+    workbookLatest,
+    powerBiLatest,
+    freshestSource:
+      powerBiLatest && (!workbookLatest || powerBiLatest > workbookLatest)
+        ? "powerBi"
+        : workbookLatest
+          ? "workbook"
+          : null,
+  };
+}

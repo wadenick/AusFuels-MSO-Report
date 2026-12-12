@@ -412,6 +412,17 @@
         "priceCpl": 231.1,
         "label": "Sydney diesel TGP"
       }
+    },
+    {
+      "date": "2026-12-08",
+      "gasoline": {
+        "priceCpl": 187.1,
+        "label": "Sydney ULP TGP"
+      },
+      "diesel": {
+        "priceCpl": 231.2,
+        "label": "Sydney diesel TGP"
+      }
     }
   ]
 }

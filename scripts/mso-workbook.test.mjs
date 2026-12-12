@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mergeMsoRecords, parseMsoWorkbook } from "./mso-workbook.mjs";
+import { mergeFreshestMsoSources, mergeMsoRecords, parseMsoWorkbook } from "./mso-workbook.mjs";
 
 const headers = {
   standard: [
@@ -65,4 +65,38 @@ test("backfills new weeks without rewriting older history or existing publicatio
     { stockDate: "2026-09-29", publishedDate: "2026-10-04", source: "Power BI", fuels: { corrected: true } },
     { stockDate: "2026-10-06", publishedDate: "2026-10-10", source: "Workbook", fuels: { new: true } },
   ]);
+});
+
+test("uses a newer Power BI observation after merging workbook history", () => {
+  const existing = [{ stockDate: "2026-11-24", publishedDate: "2026-11-28", source: "Existing", fuels: {} }];
+  const workbookRecords = [
+    { stockDate: "2026-12-01", publishedDate: "2026-12-05", source: "Workbook", fuels: { workbook: true } },
+  ];
+  const powerBiRecord = {
+    stockDate: "2026-12-08",
+    publishedDate: "2026-12-12",
+    source: "Power BI",
+    fuels: { powerBi: true },
+  };
+
+  const result = mergeFreshestMsoSources(existing, workbookRecords, powerBiRecord);
+  assert.equal(result.freshestSource, "powerBi");
+  assert.deepEqual(result.records.map((record) => record.stockDate), ["2026-11-24", "2026-12-01", "2026-12-08"]);
+});
+
+test("prefers the workbook when it is as recent as or newer than Power BI", () => {
+  const existing = [{ stockDate: "2026-11-24", publishedDate: "2026-11-28", source: "Existing", fuels: {} }];
+  const workbookRecords = [
+    { stockDate: "2026-12-08", publishedDate: "2026-12-12", source: "Workbook", fuels: { workbook: true } },
+  ];
+  const powerBiRecord = {
+    stockDate: "2026-12-08",
+    publishedDate: "2026-12-12",
+    source: "Power BI",
+    fuels: { powerBi: true },
+  };
+
+  const result = mergeFreshestMsoSources(existing, workbookRecords, powerBiRecord);
+  assert.equal(result.freshestSource, "workbook");
+  assert.deepEqual(result.records.at(-1), workbookRecords[0]);
 });

@@ -1,5 +1,5 @@
 import { updateAviationPrices } from "./aviation-prices.mjs";
-import { mergeMsoRecords, parseMsoWorkbook } from "./mso-workbook.mjs";
+import { mergeFreshestMsoSources, parseMsoWorkbook } from "./mso-workbook.mjs";
 import fs from "node:fs/promises";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
@@ -513,44 +513,6 @@ async function scrapePowerBiRecord(powerBiUrl, status, msoRequirements) {
   }
 }
 
-async function writeIfNewRecord(records, nextRecord) {
-  if (!nextRecord) return false;
-
-  const existingIndex = records.findIndex((record) => record.stockDate === nextRecord.stockDate);
-  const latestRecord = records.toSorted((a, b) => parseDate(a.stockDate) - parseDate(b.stockDate)).at(-1);
-
-  if (existingIndex >= 0) {
-    const existing = JSON.stringify(records[existingIndex]);
-    const incoming = JSON.stringify(nextRecord);
-
-    if (existing === incoming) {
-      console.log(`No data delta found for ${nextRecord.stockDate}; data/fuels.json is already current.`);
-      return false;
-    }
-
-    records[existingIndex] = nextRecord;
-  } else {
-    if (latestRecord && parseDate(nextRecord.stockDate) > parseDate(latestRecord.stockDate)) {
-      const latestFuels = JSON.stringify(latestRecord.fuels);
-      const incomingFuels = JSON.stringify(nextRecord.fuels);
-
-      if (latestFuels === incomingFuels) {
-        console.warn(
-          `Scraped fuel values match the latest local record exactly, so ${nextRecord.stockDate} was not added as a new inferred week.`,
-        );
-        return false;
-      }
-    }
-
-    records.push(nextRecord);
-  }
-
-  records.sort((a, b) => parseDate(a.stockDate) - parseDate(b.stockDate));
-  await fs.writeFile(DATA_PATH, `${JSON.stringify(records, null, 2)}\n`);
-  console.log(`Updated data/fuels.json with stock date ${nextRecord.stockDate}.`);
-  return true;
-}
-
 async function fetchWithNode(url) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
@@ -776,28 +738,6 @@ async function buildMsoWorkbookRecords() {
   return parseMsoWorkbook(workbook, xlsx);
 }
 
-async function updateFuelDataFromWorkbook(records) {
-  const localLatest = latestLocalStockDate(records);
-  const workbookRecords = await buildMsoWorkbookRecords();
-  const workbookLatest = workbookRecords.at(-1)?.stockDate;
-
-  if (!workbookLatest || workbookLatest < localLatest) {
-    throw new Error(`DCCEEW workbook is stale (local ${localLatest}, workbook ${workbookLatest ?? "empty"}).`);
-  }
-
-  const merged = mergeMsoRecords(records, workbookRecords, localLatest);
-  const current = `${JSON.stringify(records, null, 2)}\n`;
-  const next = `${JSON.stringify(merged, null, 2)}\n`;
-  if (current === next) {
-    console.log(`No data delta found; DCCEEW workbook is current through ${workbookLatest}.`);
-    return false;
-  }
-
-  await fs.writeFile(DATA_PATH, next);
-  console.log(`Updated data/fuels.json from the DCCEEW workbook through ${workbookLatest}.`);
-  return true;
-}
-
 function parseSydneyPriceSheet(sheet, xlsx) {
   const rows = xlsx.utils.sheet_to_json(sheet, { header: 1, raw: true });
   const header = rows[0] ?? [];
@@ -876,21 +816,12 @@ async function main() {
   const records = JSON.parse(await fs.readFile(DATA_PATH, "utf8"));
   await updateAviationPrices(fetchWithCurl);
   const localLatest = latestLocalStockDate(records);
-  let wroteFuelData = false;
-  let workbookAvailable = false;
+  let workbookRecords = [];
 
   try {
-    wroteFuelData = await updateFuelDataFromWorkbook(records);
-    workbookAvailable = true;
+    workbookRecords = await buildMsoWorkbookRecords();
   } catch (error) {
     console.warn(`DCCEEW workbook update failed: ${error.message}`);
-    console.warn("Falling back to the Power BI viewer.");
-  }
-
-  if (workbookAvailable) {
-    const nextRecords = wroteFuelData ? JSON.parse(await fs.readFile(DATA_PATH, "utf8")) : records;
-    await updatePriceData(nextRecords);
-    return;
   }
   let status = {
     lastUpdatedText: null,
@@ -898,7 +829,7 @@ async function main() {
     specialUpdateText: null,
   };
   let powerBiUrl = POWERBI_REPORT_URL;
-  let msoRequirements = latestLocalRequirements(records);
+  let msoRequirements = latestLocalRequirements(workbookRecords.length ? workbookRecords : records);
 
   if (SKIP_DCCEEW_STATUS) {
     console.log("Skipping DCCEEW status page fetch because SKIP_DCCEEW_STATUS=1.");
@@ -918,10 +849,10 @@ async function main() {
         ...extractMsoRequirements(html),
       };
     } catch (error) {
-      if (!POWERBI_REPORT_URL) throw error;
-
       console.warn(error.message);
-      console.warn("Falling back to POWERBI_REPORT_URL because the DCCEEW status page could not be fetched.");
+      if (POWERBI_REPORT_URL) {
+        console.warn("Falling back to POWERBI_REPORT_URL because the DCCEEW status page could not be fetched.");
+      }
     }
   }
 
@@ -939,15 +870,34 @@ async function main() {
   }
   console.log(`DCCEEW MSO requirements: ${JSON.stringify(msoRequirements)}`);
 
-  if (!powerBiUrl) {
-    throw new Error("DCCEEW workbook failed and no Power BI fallback URL was available.");
+  let scrapedRecord = null;
+  if (powerBiUrl) {
+    try {
+      scrapedRecord = await scrapePowerBiRecord(powerBiUrl, status, msoRequirements);
+    } catch (error) {
+      console.warn(`Power BI update failed: ${error.message}`);
+    }
   }
 
-  const scrapedRecord = await scrapePowerBiRecord(powerBiUrl, status, msoRequirements);
-  if (!scrapedRecord) throw new Error("Neither the DCCEEW workbook nor Power BI viewer produced a complete stock record.");
-  const wrotePowerBiData = await writeIfNewRecord(records, scrapedRecord);
-  const nextRecords = wrotePowerBiData ? JSON.parse(await fs.readFile(DATA_PATH, "utf8")) : records;
-  await updatePriceData(nextRecords);
+  if (!workbookRecords.length && !scrapedRecord) {
+    throw new Error("Neither the DCCEEW workbook nor Power BI viewer produced complete stock data.");
+  }
+
+  const merged = mergeFreshestMsoSources(records, workbookRecords, scrapedRecord);
+  console.log(`DCCEEW workbook latest stock date: ${merged.workbookLatest ?? "not available"}`);
+  console.log(`DCCEEW Power BI latest stock date: ${merged.powerBiLatest ?? "not available"}`);
+  console.log(`Freshest DCCEEW source: ${merged.freshestSource ?? "existing local data"}`);
+
+  const currentJson = `${JSON.stringify(records, null, 2)}\n`;
+  const nextJson = `${JSON.stringify(merged.records, null, 2)}\n`;
+  if (currentJson === nextJson) {
+    console.log(`No data delta found; data/fuels.json is current through ${latestLocalStockDate(records)}.`);
+  } else {
+    await fs.writeFile(DATA_PATH, nextJson);
+    console.log(`Updated data/fuels.json through ${latestLocalStockDate(merged.records)}.`);
+  }
+
+  await updatePriceData(merged.records);
 }
 
 main().catch((error) => {

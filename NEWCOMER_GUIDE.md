@@ -50,7 +50,7 @@ The UI computes `surplusML` and percentage `coverage` at render time.
 2. Downloads DCCEEW's official weekly-data workbook.
 3. Parses the gasoline, kerosene, and diesel sheets and joins complete records by obligation date.
 4. Reads MSO requirement values from each row, then backfills all new weeks into `data/fuels.json`.
-5. Falls back to the Power BI browser scraper only if the workbook cannot provide current data.
+5. Checks Power BI on every run and uses its observation when its stock date is newer than the workbook.
 6. Fails the automation visibly if neither source yields a complete stock record.
 7. Updates the independent AIP and Shellharbour price datasets.
 
