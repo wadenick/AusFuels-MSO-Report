@@ -177,10 +177,10 @@ function renderKpis() {
       return `
         <article class="kpi-card">
           <div class="kpi-top">
-            <span class="kpi-label">${item.fuelName}</span>
+            <h2 class="kpi-label">${item.fuelName}</h2>
             <span class="pill ${isShort ? "alert" : ""}">${isShort ? "Below MSO" : "Above MSO"}</span>
           </div>
-          <div class="kpi-value">${numberFormat.format(item.volumeML)} ML</div>
+          <div class="kpi-value">${numberFormat.format(item.volumeML)} <span class="kpi-unit">ML</span></div>
           <p class="kpi-note">${delta} vs MSO · ${formatPct(item.coverage)} coverage · ${item.daysCover} days</p>
         </article>
       `;
