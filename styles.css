@@ -333,7 +333,7 @@ button[aria-selected="true"] {
 .canvas-wrap {
   position: relative;
   box-sizing: content-box;
-  width: 100%;
+  width: auto;
   height: 800px;
   padding: 4px 10px 16px;
 }
