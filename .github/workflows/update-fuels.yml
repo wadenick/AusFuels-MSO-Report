@@ -35,7 +35,10 @@ jobs:
           npm install --no-save playwright@1 xlsx@0.18.5
           npx playwright install --with-deps chromium
 
-      - name: Check DCCEEW publication status
+      - name: Test data updater
+        run: node --test scripts/*.test.mjs
+
+      - name: Update fuel data
         env:
           POWERBI_REPORT_URL: https://app.powerbi.com/view?r=eyJrIjoiMzcyZmE4ZjgtOGRjNy00NGM3LWExYTktMTk2NzU2NWEzNzkzIiwidCI6IjhjM2M4MWJjLTJiM2MtNDRhZi1iM2Y3LTZmNjIwYjM5MTBlZSJ9
           SKIP_DCCEEW_STATUS: "1"

@@ -1,4 +1,5 @@
 import { updateAviationPrices } from "./aviation-prices.mjs";
+import { mergeMsoRecords, parseMsoWorkbook } from "./mso-workbook.mjs";
 import fs from "node:fs/promises";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
@@ -11,6 +12,10 @@ const SOURCE_URLS = [
 ];
 const AIP_TGP_URL = "https://www.aip.com.au/pricing/terminal-gate-prices";
 const AIP_HISTORICAL_TGP_URL = "https://www.aip.com.au/historical-ulp-and-diesel-tgp-data";
+const DCCEEW_WORKBOOK_URLS = [
+  "https://dcceew.gov.au/sites/default/files/documents/mso-weekly-snapshot-timeseries.xlsx",
+  "https://www.dcceew.gov.au/sites/default/files/documents/mso-weekly-snapshot-timeseries.xlsx",
+];
 const DATA_PATH = new URL("../data/fuels.json", import.meta.url);
 const PRICE_DATA_PATH = new URL("../data/prices.json", import.meta.url);
 const POWERBI_DEBUG_DIR = new URL("../artifacts/powerbi-debug/", import.meta.url);
@@ -661,6 +666,32 @@ async function fetchBinaryWithCurl(url) {
   return stdout;
 }
 
+async function fetchDccEeWBinaryWithCurl(url) {
+  const { stdout } = await execFileAsync(
+    "curl",
+    [
+      "--fail",
+      "--http1.1",
+      "--location",
+      "--silent",
+      "--show-error",
+      "--max-time",
+      String(Math.ceil(REQUEST_TIMEOUT_MS / 1000)),
+      "--retry",
+      "1",
+      "--retry-delay",
+      "3",
+      url,
+    ],
+    {
+      encoding: "buffer",
+      maxBuffer: 60 * 1024 * 1024,
+      timeout: REQUEST_TIMEOUT_MS + 30000,
+    },
+  );
+  return stdout;
+}
+
 async function fetchPage() {
   const errors = [];
 
@@ -718,6 +749,55 @@ async function fetchWorkbook(url) {
   throw new Error("Could not fetch AIP Terminal Gate Prices workbook.");
 }
 
+async function fetchMsoWorkbook() {
+  const errors = [];
+
+  for (const url of DCCEEW_WORKBOOK_URLS) {
+    for (const fetcher of [fetchDccEeWBinaryWithCurl, fetchBinaryWithNode]) {
+      try {
+        const buffer = await fetcher(url);
+        console.log(`Fetched DCCEEW weekly-data workbook: ${url}`);
+        return buffer;
+      } catch (error) {
+        errors.push(error.message);
+        console.warn(`DCCEEW workbook fetch failed for ${url}: ${error.message}`);
+      }
+    }
+  }
+
+  throw new Error(`Could not fetch the DCCEEW weekly-data workbook after ${errors.length} attempts.`);
+}
+
+async function buildMsoWorkbookRecords() {
+  const xlsxModule = await import("xlsx");
+  const xlsx = xlsxModule.default ?? xlsxModule;
+  const workbookBuffer = await fetchMsoWorkbook();
+  const workbook = xlsx.read(workbookBuffer, { type: "buffer", cellDates: true });
+  return parseMsoWorkbook(workbook, xlsx);
+}
+
+async function updateFuelDataFromWorkbook(records) {
+  const localLatest = latestLocalStockDate(records);
+  const workbookRecords = await buildMsoWorkbookRecords();
+  const workbookLatest = workbookRecords.at(-1)?.stockDate;
+
+  if (!workbookLatest || workbookLatest < localLatest) {
+    throw new Error(`DCCEEW workbook is stale (local ${localLatest}, workbook ${workbookLatest ?? "empty"}).`);
+  }
+
+  const merged = mergeMsoRecords(records, workbookRecords, localLatest);
+  const current = `${JSON.stringify(records, null, 2)}\n`;
+  const next = `${JSON.stringify(merged, null, 2)}\n`;
+  if (current === next) {
+    console.log(`No data delta found; DCCEEW workbook is current through ${workbookLatest}.`);
+    return false;
+  }
+
+  await fs.writeFile(DATA_PATH, next);
+  console.log(`Updated data/fuels.json from the DCCEEW workbook through ${workbookLatest}.`);
+  return true;
+}
+
 function parseSydneyPriceSheet(sheet, xlsx) {
   const rows = xlsx.utils.sheet_to_json(sheet, { header: 1, raw: true });
   const header = rows[0] ?? [];
@@ -738,7 +818,8 @@ async function buildSydneyPriceData(stockRecords) {
   let xlsx;
 
   try {
-    xlsx = await import("xlsx");
+    const xlsxModule = await import("xlsx");
+    xlsx = xlsxModule.default ?? xlsxModule;
   } catch (error) {
     console.warn(`AIP price update skipped because xlsx is not installed: ${error.message}`);
     return null;
@@ -795,6 +876,22 @@ async function main() {
   const records = JSON.parse(await fs.readFile(DATA_PATH, "utf8"));
   await updateAviationPrices(fetchWithCurl);
   const localLatest = latestLocalStockDate(records);
+  let wroteFuelData = false;
+  let workbookAvailable = false;
+
+  try {
+    wroteFuelData = await updateFuelDataFromWorkbook(records);
+    workbookAvailable = true;
+  } catch (error) {
+    console.warn(`DCCEEW workbook update failed: ${error.message}`);
+    console.warn("Falling back to the Power BI viewer.");
+  }
+
+  if (workbookAvailable) {
+    const nextRecords = wroteFuelData ? JSON.parse(await fs.readFile(DATA_PATH, "utf8")) : records;
+    await updatePriceData(nextRecords);
+    return;
+  }
   let status = {
     lastUpdatedText: null,
     latestStockHeldText: null,
@@ -843,19 +940,18 @@ async function main() {
   console.log(`DCCEEW MSO requirements: ${JSON.stringify(msoRequirements)}`);
 
   if (!powerBiUrl) {
-    console.warn("DCCEEW page did not include an app.powerbi.com report URL, so no automated data update was attempted.");
-    return;
+    throw new Error("DCCEEW workbook failed and no Power BI fallback URL was available.");
   }
 
   const scrapedRecord = await scrapePowerBiRecord(powerBiUrl, status, msoRequirements);
-  const wroteFuelData = await writeIfNewRecord(records, scrapedRecord);
-  const nextRecords = wroteFuelData ? JSON.parse(await fs.readFile(DATA_PATH, "utf8")) : records;
+  if (!scrapedRecord) throw new Error("Neither the DCCEEW workbook nor Power BI viewer produced a complete stock record.");
+  const wrotePowerBiData = await writeIfNewRecord(records, scrapedRecord);
+  const nextRecords = wrotePowerBiData ? JSON.parse(await fs.readFile(DATA_PATH, "utf8")) : records;
   await updatePriceData(nextRecords);
 }
 
 main().catch((error) => {
-  console.warn(error.message);
-  console.warn(
-    "Skipping automated data update for this run. Existing data/fuels.json will remain unchanged and Pages can still deploy.",
-  );
+  console.error(error.message);
+  console.error("Automated stock data update failed; leaving existing data/fuels.json unchanged.");
+  process.exitCode = 1;
 });

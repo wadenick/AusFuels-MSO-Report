@@ -614,5 +614,203 @@
         "daysCover": 32
       }
     }
+  },
+  {
+    "stockDate": "2026-10-06",
+    "publishedDate": "2026-10-10",
+    "source": "DCCEEW MSO weekly data workbook",
+    "fuels": {
+      "gasoline": {
+        "volumeML": 1823,
+        "msoRequiredML": 1106,
+        "daysCover": 43
+      },
+      "kerosene": {
+        "volumeML": 811,
+        "msoRequiredML": 677,
+        "daysCover": 30
+      },
+      "diesel": {
+        "volumeML": 2871,
+        "msoRequiredML": 2827,
+        "daysCover": 31
+      }
+    }
+  },
+  {
+    "stockDate": "2026-10-13",
+    "publishedDate": "2026-10-17",
+    "source": "DCCEEW MSO weekly data workbook",
+    "fuels": {
+      "gasoline": {
+        "volumeML": 1730,
+        "msoRequiredML": 1106,
+        "daysCover": 41
+      },
+      "kerosene": {
+        "volumeML": 757,
+        "msoRequiredML": 677,
+        "daysCover": 28
+      },
+      "diesel": {
+        "volumeML": 3044,
+        "msoRequiredML": 2827,
+        "daysCover": 33
+      }
+    }
+  },
+  {
+    "stockDate": "2026-10-20",
+    "publishedDate": "2026-10-24",
+    "source": "DCCEEW MSO weekly data workbook",
+    "fuels": {
+      "gasoline": {
+        "volumeML": 1640,
+        "msoRequiredML": 1106,
+        "daysCover": 39
+      },
+      "kerosene": {
+        "volumeML": 745,
+        "msoRequiredML": 677,
+        "daysCover": 28
+      },
+      "diesel": {
+        "volumeML": 2862,
+        "msoRequiredML": 2827,
+        "daysCover": 31
+      }
+    }
+  },
+  {
+    "stockDate": "2026-10-27",
+    "publishedDate": "2026-10-31",
+    "source": "DCCEEW MSO weekly data workbook",
+    "fuels": {
+      "gasoline": {
+        "volumeML": 1742,
+        "msoRequiredML": 1106,
+        "daysCover": 41
+      },
+      "kerosene": {
+        "volumeML": 795,
+        "msoRequiredML": 677,
+        "daysCover": 29
+      },
+      "diesel": {
+        "volumeML": 3122,
+        "msoRequiredML": 2827,
+        "daysCover": 34
+      }
+    }
+  },
+  {
+    "stockDate": "2026-11-03",
+    "publishedDate": "2026-11-07",
+    "source": "DCCEEW MSO weekly data workbook",
+    "fuels": {
+      "gasoline": {
+        "volumeML": 1758,
+        "msoRequiredML": 1106,
+        "daysCover": 41
+      },
+      "kerosene": {
+        "volumeML": 750,
+        "msoRequiredML": 677,
+        "daysCover": 28
+      },
+      "diesel": {
+        "volumeML": 2848,
+        "msoRequiredML": 2827,
+        "daysCover": 31
+      }
+    }
+  },
+  {
+    "stockDate": "2026-11-10",
+    "publishedDate": "2026-11-14",
+    "source": "DCCEEW MSO weekly data workbook",
+    "fuels": {
+      "gasoline": {
+        "volumeML": 1659,
+        "msoRequiredML": 1106,
+        "daysCover": 39
+      },
+      "kerosene": {
+        "volumeML": 845,
+        "msoRequiredML": 677,
+        "daysCover": 31
+      },
+      "diesel": {
+        "volumeML": 3193,
+        "msoRequiredML": 2827,
+        "daysCover": 35
+      }
+    }
+  },
+  {
+    "stockDate": "2026-11-17",
+    "publishedDate": "2026-11-21",
+    "source": "DCCEEW MSO weekly data workbook",
+    "fuels": {
+      "gasoline": {
+        "volumeML": 1695,
+        "msoRequiredML": 1106,
+        "daysCover": 40
+      },
+      "kerosene": {
+        "volumeML": 731,
+        "msoRequiredML": 677,
+        "daysCover": 27
+      },
+      "diesel": {
+        "volumeML": 3139,
+        "msoRequiredML": 2827,
+        "daysCover": 34
+      }
+    }
+  },
+  {
+    "stockDate": "2026-11-24",
+    "publishedDate": "2026-11-28",
+    "source": "DCCEEW MSO weekly data workbook",
+    "fuels": {
+      "gasoline": {
+        "volumeML": 1769,
+        "msoRequiredML": 1106,
+        "daysCover": 42
+      },
+      "kerosene": {
+        "volumeML": 752,
+        "msoRequiredML": 677,
+        "daysCover": 28
+      },
+      "diesel": {
+        "volumeML": 3075,
+        "msoRequiredML": 2827,
+        "daysCover": 33
+      }
+    }
+  },
+  {
+    "stockDate": "2026-12-01",
+    "publishedDate": "2026-12-05",
+    "source": "DCCEEW MSO weekly data workbook",
+    "fuels": {
+      "gasoline": {
+        "volumeML": 1638,
+        "msoRequiredML": 1106,
+        "daysCover": 39
+      },
+      "kerosene": {
+        "volumeML": 778,
+        "msoRequiredML": 677,
+        "daysCover": 29
+      },
+      "diesel": {
+        "volumeML": 2990,
+        "msoRequiredML": 2827,
+        "daysCover": 32
+      }
+    }
   }
 ]

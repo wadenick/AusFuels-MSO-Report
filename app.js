@@ -40,11 +40,12 @@ const chartLayout = {
   panelHeight: 174,
   pricePanelGap: 206,
   standardPanelGap: 88,
-  top: 44,
-  priceBottom: 186,
-  standardBottom: 68,
+  top: 56,
+  priceBottom: 177,
+  standardBottom: 59,
   priceBandHeight: 84,
   dieselBottomPadding: 6,
+  interPanelSpacing: 25,
 };
 
 let records = [];
@@ -319,7 +320,8 @@ function drawChart() {
     nextPanelTop +=
       chartLayout.panelHeight +
       (hasPriceBand ? chartLayout.pricePanelGap : chartLayout.standardPanelGap) +
-      bottomPadding;
+      bottomPadding +
+      chartLayout.interPanelSpacing;
     return layout;
   });
   const lastPanel = panelLayouts.at(-1);
