@@ -834,5 +834,27 @@
         "daysCover": 33
       }
     }
+  },
+  {
+    "stockDate": "2026-12-15",
+    "publishedDate": "2026-12-19",
+    "source": "DCCEEW MSO statistics Power BI viewer",
+    "fuels": {
+      "gasoline": {
+        "volumeML": 1707,
+        "msoRequiredML": 1106,
+        "daysCover": 41
+      },
+      "kerosene": {
+        "volumeML": 778,
+        "msoRequiredML": 677,
+        "daysCover": 29
+      },
+      "diesel": {
+        "volumeML": 3051,
+        "msoRequiredML": 2827,
+        "daysCover": 33
+      }
+    }
   }
 ]
