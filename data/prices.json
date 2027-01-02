@@ -1,10 +1,10 @@
 {
   "source": "Australian Institute of Petroleum Terminal Gate Prices",
   "sourceUrl": "https://www.aip.com.au/pricing/terminal-gate-prices",
-  "workbookUrl": "https://aip.com.au/wp-content/uploads/2026/12/AIP_TGP_Data_11-Dec-2026.xlsx",
+  "workbookUrl": "https://aip.com.au/wp-content/uploads/2026/12/AIP_TGP_Data_01-Jan-2027.xlsx",
   "location": "Sydney",
   "unit": "centsPerLitre",
-  "updatedAt": "2026-12-14",
+  "updatedAt": "2027-01-02",
   "prices": [
     {
       "date": "2026-03-17",
@@ -421,6 +421,28 @@
       },
       "diesel": {
         "priceCpl": 231.2,
+        "label": "Sydney diesel TGP"
+      }
+    },
+    {
+      "date": "2026-12-15",
+      "gasoline": {
+        "priceCpl": 189.2,
+        "label": "Sydney ULP TGP"
+      },
+      "diesel": {
+        "priceCpl": 224,
+        "label": "Sydney diesel TGP"
+      }
+    },
+    {
+      "date": "2026-12-22",
+      "gasoline": {
+        "priceCpl": 189.9,
+        "label": "Sydney ULP TGP"
+      },
+      "diesel": {
+        "priceCpl": 220.9,
         "label": "Sydney diesel TGP"
       }
     }
